@@ -37,7 +37,7 @@ export function HomeView({ stories, stats, fanState, onOpenStory, onSeeShelf, on
       <Hero story={featured} onDetails={() => onOpenStory(featured.id)} />
       <div className="grid gap-8 pt-4 lg:gap-10 lg:pt-6">
         {shelves.slice(0, 1).map(shelf)}
-        {stats.length > 0 && <MapTeaser stats={stats} total={stories.length} onOpenMap={onOpenMap} />}
+        {stats.length > 0 && <MapTeaser stats={stats} onOpenMap={onOpenMap} />}
         {shelves.slice(1).map(shelf)}
       </div>
       <footer className="mt-14 hidden justify-between border-t px-12 pt-10 pb-10 text-[13px] text-faint lg:flex">
@@ -81,14 +81,14 @@ function Hero({ story, onDetails }: { story: ArchiveStory; onDetails: () => void
             href={youTubeWatchUrl(story.youtubeId)}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base text-primary-foreground transition-colors hover:bg-primary/90 lg:flex-none"
+            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base text-primary-foreground transition-all duration-150 hover:bg-primary/90 active:scale-[0.98] lg:flex-none"
           >
             <ExternalLinkIcon className="size-[18px]" /> เปิดใน YouTube
           </a>
           <button
             type="button"
             onClick={onDetails}
-            className="h-12 rounded-xl bg-white/12 px-5 text-base backdrop-blur-sm transition-colors hover:bg-white/20"
+            className="h-12 rounded-xl bg-white/12 px-5 text-base backdrop-blur-sm transition-all duration-150 hover:bg-white/20 active:scale-[0.98]"
           >
             รายละเอียด
           </button>
@@ -98,16 +98,17 @@ function Hero({ story, onDetails }: { story: ArchiveStory; onDetails: () => void
   );
 }
 
-function MapTeaser({ stats, total, onOpenMap }: { stats: ProvinceStat[]; total: number; onOpenMap: (province?: string) => void }) {
+function MapTeaser({ stats, onOpenMap }: { stats: ProvinceStat[]; onOpenMap: (province?: string) => void }) {
   const top = stats.slice(0, 5);
   const max = top[0]?.count ?? 1;
+  const mappedTotal = stats.reduce((sum, s) => sum + s.count, 0);
   return (
     <section className="mx-4 grid overflow-hidden rounded-[20px] border bg-card lg:mx-12 lg:h-[520px] lg:grid-cols-[minmax(0,560px)_1fr]">
       <div className="relative grid content-start gap-2 p-5 lg:gap-3 lg:p-10">
         <span className="text-[13px] text-ember">แผนที่</span>
         <h2 className="text-2xl leading-tight font-medium lg:text-[40px]">เรื่องผีทั่วไทย</h2>
         <p className="max-w-[13rem] text-sm text-muted-foreground lg:max-w-md lg:text-base">
-          {total} เรื่อง จาก {stats.length} จังหวัด ดูว่าแถวบ้านคุณมีเรื่องอะไร หรือจังหวัดไหนหลอนที่สุด
+          {mappedTotal} เรื่อง จาก {stats.length} จังหวัด ดูว่าแถวบ้านคุณมีเรื่องอะไร หรือจังหวัดไหนหลอนที่สุด
         </p>
         <ol className="mt-4 hidden max-w-md gap-2.5 lg:grid">
           {top.map((s) => (
@@ -115,11 +116,14 @@ function MapTeaser({ stats, total, onOpenMap }: { stats: ProvinceStat[]; total: 
               <button
                 type="button"
                 onClick={() => onOpenMap(s.province)}
-                className="grid w-full grid-cols-[120px_1fr_28px] items-center gap-3 py-1 text-left text-sm text-muted-foreground hover:text-foreground"
+                className="group grid w-full grid-cols-[120px_1fr_28px] items-center gap-3 py-1 text-left text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground"
               >
                 <span className="truncate">{s.province}</span>
                 <span className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <span className="block h-full rounded-full bg-ember" style={{ width: `${(s.count / max) * 100}%` }} />
+                  <span
+                    className="block h-full rounded-full bg-ember transition-all duration-200 group-hover:brightness-125"
+                    style={{ width: `${(s.count / max) * 100}%` }}
+                  />
                 </span>
                 <span className="text-right text-foreground tabular-nums">{s.count}</span>
               </button>
@@ -129,7 +133,7 @@ function MapTeaser({ stats, total, onOpenMap }: { stats: ProvinceStat[]; total: 
         <button
           type="button"
           onClick={() => onOpenMap()}
-          className="mt-28 flex h-11 w-fit items-center gap-2 rounded-xl bg-primary px-4 text-[15px] text-primary-foreground transition-colors hover:bg-primary/90 lg:mt-auto lg:px-5"
+          className="mt-28 flex h-11 w-fit items-center gap-2 rounded-xl bg-primary px-4 text-[15px] text-primary-foreground transition-all duration-150 hover:bg-primary/90 active:scale-[0.98] lg:mt-auto lg:px-5"
         >
           <MapIcon className="size-[18px]" /> เปิดแผนที่
         </button>

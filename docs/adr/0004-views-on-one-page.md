@@ -4,4 +4,5 @@ The public Archive has four views (Home, Map, Search, Mine) behind a tab bar, bu
 
 ## Consequences
 
-- A view can't be bookmarked or shared, and the browser's back button doesn't step between views. If that becomes a problem, mirror the view in a query parameter (`?view=map`) on the same page rather than adding routes.
+- A view can't be bookmarked or shared, and URLs stay clean as the single Archive link (no `?view=` query noise).
+- To keep mobile Fans arriving from Instagram from accidentally leaving the site when pressing Back, opening a Story detail modal or stepping away from Home pushes lightweight in-memory `history.pushState` entries handled via `popstate`: Back closes an open Story detail modal first, then returns to Home before exiting the Archive.

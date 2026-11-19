@@ -18,6 +18,7 @@ function story(id: string, day: number, overrides: Partial<ArchiveStory> = {}): 
     addedAt: `2025-01-${String(day).padStart(2, "0")}T00:00:00Z`,
     province: null,
     place: null,
+    channel: null,
     tags: [],
     storytellers: [],
     ...overrides,

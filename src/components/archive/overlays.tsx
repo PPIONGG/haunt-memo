@@ -22,7 +22,7 @@ export function StoryOverlay({ open, onOpenChange, title, description, children,
         <DialogPrimitive.Content
           className={cn(
             "fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background outline-none [--detail-bg:var(--background)] lg:[--detail-bg:var(--card)] duration-200 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-4 data-closed:animate-out data-closed:fade-out-0",
-            "lg:inset-auto lg:top-10 lg:left-1/2 lg:max-h-[calc(100dvh-5rem)] lg:w-[min(980px,calc(100vw-4rem))] lg:-translate-x-1/2 lg:rounded-2xl lg:border lg:bg-card lg:data-open:slide-in-from-bottom-2",
+            "lg:inset-auto lg:top-10 lg:left-1/2 lg:max-h-[calc(100dvh-5rem)] lg:w-[min(980px,calc(100vw-4rem))] lg:-translate-x-1/2 lg:rounded-2xl lg:border lg:bg-card lg:data-open:slide-in-from-bottom-2 lg:data-open:zoom-in-[0.98] lg:data-closed:zoom-out-[0.98]",
             className,
           )}
         >

@@ -31,7 +31,10 @@ export function MineView({ stories, fanState, onOpenStory }: Props) {
             role="tab"
             aria-selected={tab === value}
             onClick={() => setTab(value)}
-            className={cn("h-9 rounded-lg px-4", tab === value ? "bg-accent text-foreground" : "text-muted-foreground")}
+            className={cn(
+              "h-9 rounded-lg px-4 transition-colors duration-150",
+              tab === value ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
           >
             {label}
           </button>

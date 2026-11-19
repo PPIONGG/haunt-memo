@@ -244,6 +244,27 @@ describe("the Curator", () => {
     expect(data).toEqual({ tags: [{ name: "ทหาร" }], storytellers: [] });
   });
 
+  it("saves and normalises an optional Channel, readable by Fans on Published Stories only", async () => {
+    const { data: id } = await curator
+      .rpc("save_story", saveArgs({ p_status: "published", p_channel: "  The Ghost Radio  " }))
+      .throwOnError();
+
+    const { data: pub } = await anonClient().from("stories").select("channel").eq("id", id).single();
+    expect(pub).toEqual({ channel: "The Ghost Radio" });
+
+    // Blank channel normalises to null and stays valid for Published Stories
+    await curator.rpc("save_story", saveArgs({ p_id: id, p_status: "published", p_channel: "   " })).throwOnError();
+    const { data: cleared } = await anonClient().from("stories").select("channel").eq("id", id).single();
+    expect(cleared).toEqual({ channel: null });
+
+    // Draft channel is hidden from anonymous Fans
+    const { data: draftId } = await curator
+      .rpc("save_story", saveArgs({ p_youtube_id: "newEEEEEEEE", p_status: "draft", p_channel: "Midnight Radio" }))
+      .throwOnError();
+    const { data: anonDraft } = await anonClient().from("stories").select("channel").eq("id", draftId);
+    expect(anonDraft).toEqual([]);
+  });
+
   it("merges one Tag into another, keeping every Story's link", async () => {
     await curator
       .rpc("merge_tags", { p_source: seeded.draftOnlyTagId, p_target: seeded.publicTagId })

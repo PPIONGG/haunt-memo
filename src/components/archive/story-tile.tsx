@@ -23,7 +23,7 @@ export function StoryTile({ story, listened, favourite, onOpen, sizes, className
       type="button"
       onClick={onOpen}
       className={cn(
-        "group grid content-start gap-2 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "group grid content-start gap-2 rounded-lg text-left outline-none transition-transform duration-150 ease-out active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-ring/50",
         className,
       )}
     >
@@ -32,9 +32,10 @@ export function StoryTile({ story, listened, favourite, onOpen, sizes, className
           youtubeId={story.youtubeId}
           sizes={sizes}
           className={cn(
-            "aspect-video rounded-lg transition-opacity duration-150",
+            "aspect-video rounded-lg ring-1 ring-white/0 transition-[opacity,box-shadow] duration-200 group-hover:ring-white/15",
             listened && "opacity-45 group-hover:opacity-100",
           )}
+          imageClassName="group-hover:scale-[1.04]"
         />
         <div className="absolute top-2 right-2 flex gap-1">
           {listened && (
@@ -43,13 +44,15 @@ export function StoryTile({ story, listened, favourite, onOpen, sizes, className
             </span>
           )}
           {favourite && (
-            <span className="grid size-6 place-items-center rounded-md bg-black/65 text-white" aria-label="เรื่องโปรด">
+            <span className="grid size-6 place-items-center rounded-md bg-black/65 text-ember" aria-label="เรื่องโปรด">
               <HeartIcon className="size-3.5 fill-current" />
             </span>
           )}
         </div>
       </div>
-      <span className="line-clamp-2 text-[15px] leading-snug font-normal lg:text-base">{story.displayTitle}</span>
+      <span className="line-clamp-2 text-[15px] leading-snug font-normal transition-colors duration-150 group-hover:text-foreground lg:text-base">
+        {story.displayTitle}
+      </span>
       <span className="flex min-w-0 items-center gap-2 text-xs text-faint lg:text-[13px]">
         <ScareLevel level={story.scareLevel} className="shrink-0 text-xs lg:text-[13px]" />
         <span className="truncate">{meta}</span>

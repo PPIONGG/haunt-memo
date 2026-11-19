@@ -68,6 +68,7 @@ export const DEMO_ARCHIVE: ArchiveStory[] = SEEDS.map(([displayTitle, synopsis, 
   addedAt: new Date(Date.UTC(2026, 10, 1 - i * 3)).toISOString(),
   province,
   place,
+  channel: i % 5 === 0 ? "หลอนไดอารี่" : "The Ghost Radio",
   tags,
   storytellers,
 }));

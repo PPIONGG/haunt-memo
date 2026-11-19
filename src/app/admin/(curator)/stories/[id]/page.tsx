@@ -24,6 +24,7 @@ export default async function EditStoryPage(props: PageProps<"/admin/stories/[id
     youtubeUrl: youTubeWatchUrl(story.youtube_id),
     youtubeId: story.youtube_id,
     youtubeTitle: story.youtube_title,
+    channel: story.channel ?? "",
     displayTitle: story.display_title,
     synopsis: story.synopsis,
     storytellers: story.storytellers.map((s) => s.name),
@@ -43,6 +44,7 @@ export default async function EditStoryPage(props: PageProps<"/admin/stories/[id
         initial={initial}
         existingTags={vocabulary.tags}
         existingStorytellers={vocabulary.storytellers}
+        existingChannels={vocabulary.channels}
       />
     </section>
   );

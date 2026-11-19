@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { ClipboardCopyIcon, GhostIcon, WandSparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { lookupYouTube, saveStory, type StoryStatus, type YouTubeLookup } from "@/app/admin/actions";
+import { ScareLevel } from "@/components/archive/scare-level";
 import { prefillFromClip, type PrefillWarning } from "@/domain/clip-prefill";
 import { buildGeminiPrompt, parseGeminiDraft, type DraftWarning, type VocabularyEntry } from "@/domain/gemini-draft";
 import { PROVINCES } from "@/domain/provinces";
@@ -33,6 +34,7 @@ export type StoryFormValues = {
   youtubeUrl: string;
   youtubeId: string | null;
   youtubeTitle: string;
+  channel: string;
   displayTitle: string;
   synopsis: string;
   storytellers: string[];
@@ -48,6 +50,7 @@ export const EMPTY_STORY: StoryFormValues = {
   youtubeUrl: "",
   youtubeId: null,
   youtubeTitle: "",
+  channel: "",
   displayTitle: "",
   synopsis: "",
   storytellers: [],
@@ -64,9 +67,10 @@ type Props = {
   initial: StoryFormValues;
   existingTags: VocabularyEntry[];
   existingStorytellers: VocabularyEntry[];
+  existingChannels: string[];
 };
 
-export function StoryForm({ storyId, initial, existingTags, existingStorytellers }: Props) {
+export function StoryForm({ storyId, initial, existingTags, existingStorytellers, existingChannels }: Props) {
   const router = useRouter();
   const [values, setValues] = useState(initial);
   /** The clip whose details are in the form, to tell a re-fetch of the same clip from a new one. */
@@ -145,6 +149,7 @@ export function StoryForm({ storyId, initial, existingTags, existingStorytellers
         id: storyId,
         youtubeId: values.youtubeId!,
         youtubeTitle: values.youtubeTitle,
+        channel: values.channel || null,
         displayTitle: values.displayTitle,
         synopsis: values.synopsis,
         scareLevel: values.scareLevel,
@@ -208,13 +213,32 @@ export function StoryForm({ storyId, initial, existingTags, existingStorytellers
             <div className="relative aspect-video overflow-hidden rounded-lg bg-muted">
               <Image src={youTubeThumbnailUrl(values.youtubeId)} alt="" fill sizes="12rem" className="object-cover" />
             </div>
-            <div className="grid content-start gap-1.5">
-              <Label htmlFor="youtube-title">ชื่อคลิปต้นฉบับ</Label>
-              <Input
-                id="youtube-title"
-                value={values.youtubeTitle}
-                onChange={(e) => set({ youtubeTitle: e.target.value })}
-              />
+            <div className="grid content-start gap-3">
+              <div className="grid gap-1.5">
+                <Label htmlFor="youtube-title">ชื่อคลิปต้นฉบับ</Label>
+                <Input
+                  id="youtube-title"
+                  value={values.youtubeTitle}
+                  onChange={(e) => set({ youtubeTitle: e.target.value })}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="channel">ช่อง YouTube (ไม่บังคับ)</Label>
+                <Input
+                  id="channel"
+                  list="channel-options"
+                  placeholder="เช่น The Ghost Radio"
+                  value={values.channel}
+                  onChange={(e) => set({ channel: e.target.value })}
+                />
+                {existingChannels.length > 0 && (
+                  <datalist id="channel-options">
+                    {existingChannels.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -313,9 +337,9 @@ export function StoryForm({ storyId, initial, existingTags, existingStorytellers
 
       <Section title="ผู้คัดสรรกำหนดเอง">
         <div className="grid gap-4 sm:grid-cols-2">
-          <fieldset className="grid gap-1.5">
+          <fieldset className="grid gap-2">
             <legend className="mb-1.5 text-sm font-medium">ระดับความน่ากลัว</legend>
-            <div className="flex gap-1">
+            <div className="flex gap-1.5">
               {[1, 2, 3, 4, 5].map((n) => (
                 <Button
                   key={n}
@@ -325,14 +349,19 @@ export function StoryForm({ storyId, initial, existingTags, existingStorytellers
                   aria-pressed={values.scareLevel === n}
                   aria-label={`ระดับ ${n}`}
                   onClick={() => set({ scareLevel: n })}
+                  className={cn("gap-1", values.scareLevel === n && "border-foreground/70")}
                 >
-                  <GhostIcon
-                    strokeWidth={1.5}
-                    className={cn("size-5", n <= (values.scareLevel ?? 0) ? "text-foreground" : "text-muted-foreground opacity-60")}
-                  />
+                  <GhostIcon className="size-4" strokeWidth={1.5} />
+                  {n}
                 </Button>
               ))}
             </div>
+            {values.scareLevel !== null && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <ScareLevel level={values.scareLevel} className="text-sm" />
+                <span>ระดับ {values.scareLevel} จาก 5</span>
+              </div>
+            )}
           </fieldset>
           <Field label="วันที่ออกอากาศ" htmlFor="broadcast-date">
             <Input

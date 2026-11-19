@@ -9,4 +9,5 @@ The Map is drawn in-house as an SVG: a grid of dots clipped to an outline of Tha
 
 ## Consequences
 
-- Placing Stories more precisely than their Province (for a "near me" feature) needs a coordinate on each Story and probably a real map library. Revisit this ADR then.
+- Placing Stories more precisely than their Province (street- or venue-level distance) would need a coordinate on each Story and probably a real map library. Revisit this ADR if we ever want street-level accuracy.
+- Province-level "Near Me" (ใกล้ฉัน) works within this ADR: the browser reads the Fan's GPS once on demand (never sent to the server) and matches it against the bundled 77-Province capital coordinates to jump to the nearest populated Province on the SVG dot map.

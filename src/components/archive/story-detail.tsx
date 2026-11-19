@@ -24,10 +24,26 @@ type Props = {
   onToggleFavourite: (id: string) => void;
   onOpenStory: (id: string) => void;
   onShowOnMap: (province: string) => void;
+  onSelectTag: (tagId: string) => void;
+  onSelectStoryteller: (storytellerId: string) => void;
+  onSelectChannel: (channel: string) => void;
   onClose: () => void;
 };
 
-export function StoryDetail({ story, stories, stats, fanState, onToggleListened, onToggleFavourite, onOpenStory, onShowOnMap, onClose }: Props) {
+export function StoryDetail({
+  story,
+  stories,
+  stats,
+  fanState,
+  onToggleListened,
+  onToggleFavourite,
+  onOpenStory,
+  onShowOnMap,
+  onSelectTag,
+  onSelectStoryteller,
+  onSelectChannel,
+  onClose,
+}: Props) {
   return (
     <StoryOverlay
       open={story !== null}
@@ -46,6 +62,9 @@ export function StoryDetail({ story, stories, stats, fanState, onToggleListened,
           onToggleFavourite={onToggleFavourite}
           onOpenStory={onOpenStory}
           onShowOnMap={onShowOnMap}
+          onSelectTag={onSelectTag}
+          onSelectStoryteller={onSelectStoryteller}
+          onSelectChannel={onSelectChannel}
         />
       )}
     </StoryOverlay>
@@ -61,11 +80,13 @@ function DetailBody({
   onToggleFavourite,
   onOpenStory,
   onShowOnMap,
+  onSelectTag,
+  onSelectStoryteller,
+  onSelectChannel,
 }: Omit<Props, "story" | "onClose"> & { story: ArchiveStory }) {
   const listened = fanState.listened.has(story.id);
   const favourite = fanState.favourites.has(story.id);
   const related = relatedStories(story, stories);
-  const tagNames = story.tags.map((t) => t.name).join(" · ");
   const provinceStat = stats.find((s) => s.province === story.province);
 
   return (
@@ -78,7 +99,7 @@ function DetailBody({
         />
         <OverlayClose
           aria-label="ปิด"
-          className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-black/55 text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:top-4 lg:right-4"
+          className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-black/55 text-white outline-none transition-all duration-150 hover:bg-black/75 active:scale-95 focus-visible:ring-3 focus-visible:ring-ring/50 lg:top-4 lg:right-4"
         >
           <XIcon className="size-5" />
         </OverlayClose>
@@ -86,7 +107,20 @@ function DetailBody({
 
       <div className="relative -mt-10 grid gap-8 px-4 lg:-mt-14 lg:grid-cols-[1fr_300px] lg:gap-10 lg:px-10">
         <div className="grid content-start gap-3">
-          {tagNames && <p className="text-[13px] text-muted-foreground">{tagNames}</p>}
+          {story.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {story.tags.map((tag) => (
+                <button
+                  key={tag.id}
+                  type="button"
+                  onClick={() => onSelectTag(tag.id)}
+                  className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground transition-all duration-150 hover:bg-accent hover:text-foreground active:scale-95"
+                >
+                  {tag.name}
+                </button>
+              ))}
+            </div>
+          )}
           <h2 className="text-3xl leading-tight font-medium lg:text-[44px]">{story.displayTitle}</h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             <ScareLevel level={story.scareLevel} className="text-base" />
@@ -100,17 +134,26 @@ function DetailBody({
               href={youTubeWatchUrl(story.youtubeId)}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-12 flex-1 basis-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base text-primary-foreground transition-colors hover:bg-primary/90 sm:basis-auto sm:flex-none"
+              className="flex h-12 flex-1 basis-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base text-primary-foreground transition-all duration-150 hover:bg-primary/90 active:scale-[0.98] sm:basis-auto sm:flex-none"
             >
               <ExternalLinkIcon className="size-[18px]" /> เปิดใน YouTube
             </a>
-            <ToggleAction pressed={listened} onClick={() => onToggleListened(story.id)} icon={<CheckIcon className="size-[18px]" />}>
+            <ToggleAction
+              pressed={listened}
+              onClick={() => onToggleListened(story.id)}
+              icon={<CheckIcon key={listened ? "on" : "off"} className={cn("size-[18px]", listened && "animate-hm-pop")} />}
+            >
               ฟังแล้ว
             </ToggleAction>
             <ToggleAction
               pressed={favourite}
               onClick={() => onToggleFavourite(story.id)}
-              icon={<HeartIcon className={cn("size-[18px]", favourite && "fill-current text-ember")} />}
+              icon={
+                <HeartIcon
+                  key={favourite ? "on" : "off"}
+                  className={cn("size-[18px]", favourite && "animate-hm-pop fill-current text-ember")}
+                />
+              }
             >
               เรื่องโปรด
             </ToggleAction>
@@ -122,7 +165,34 @@ function DetailBody({
             {story.storytellers.length > 0 && (
               <>
                 <dt className="text-faint">ผู้เล่า</dt>
-                <dd>{story.storytellers.map((s) => s.name).join(", ")}</dd>
+                <dd className="flex flex-wrap gap-x-2 gap-y-1">
+                  {story.storytellers.map((s, i) => (
+                    <span key={s.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectStoryteller(s.id)}
+                        className="underline decoration-faint/50 underline-offset-4 transition-colors hover:text-ember hover:decoration-ember"
+                      >
+                        {s.name}
+                      </button>
+                      {i < story.storytellers.length - 1 && <span className="text-faint">,</span>}
+                    </span>
+                  ))}
+                </dd>
+              </>
+            )}
+            {story.channel && (
+              <>
+                <dt className="text-faint">ช่อง</dt>
+                <dd>
+                  <button
+                    type="button"
+                    onClick={() => onSelectChannel(story.channel!)}
+                    className="underline decoration-faint/50 underline-offset-4 transition-colors hover:text-ember hover:decoration-ember"
+                  >
+                    {story.channel}
+                  </button>
+                </dd>
               </>
             )}
             <dt className="text-faint">เพิ่มเมื่อ</dt>
@@ -192,7 +262,7 @@ function ToggleAction({ pressed, onClick, icon, children }: { pressed: boolean; 
       onClick={onClick}
       aria-pressed={pressed}
       className={cn(
-        "flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[15px] transition-colors sm:flex-none",
+        "flex h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[15px] transition-all duration-150 active:scale-[0.97] sm:flex-none",
         pressed ? "bg-accent text-foreground" : "bg-secondary text-muted-foreground hover:text-foreground",
       )}
     >

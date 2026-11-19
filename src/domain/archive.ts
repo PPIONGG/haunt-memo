@@ -13,6 +13,7 @@ export type ArchiveStory = {
   addedAt: string;
   province: string | null;
   place: string | null;
+  channel: string | null;
   tags: VocabularyEntry[];
   storytellers: VocabularyEntry[];
 };
@@ -29,6 +30,7 @@ export type ArchiveCriteria = {
   tagIds?: readonly string[];
   storytellerIds?: readonly string[];
   province?: string | null;
+  channel?: string | null;
   scareLevel?: { min?: number; max?: number };
   broadcastDate?: { from?: string; to?: string };
   listened?: ListenedFilter;
@@ -38,7 +40,7 @@ export type ArchiveCriteria = {
 
 export type ArchiveResult = { stories: ArchiveStory[]; total: number };
 
-const SEARCH_KEYS = ["displayTitle", "synopsis", "storytellers.name", "place"];
+const SEARCH_KEYS = ["displayTitle", "synopsis", "storytellers.name", "place", "channel"];
 const fuseCache = new WeakMap<readonly ArchiveStory[], Fuse<ArchiveStory>>();
 
 const byAddedDesc = (a: ArchiveStory, b: ArchiveStory) => b.addedAt.localeCompare(a.addedAt);
@@ -78,6 +80,7 @@ function matchesFilters(story: ArchiveStory, c: ArchiveCriteria, fanState: FanSt
   if (c.tagIds?.length && !story.tags.some((t) => c.tagIds!.includes(t.id))) return false;
   if (c.storytellerIds?.length && !story.storytellers.some((s) => c.storytellerIds!.includes(s.id))) return false;
   if (c.province && story.province !== c.province) return false;
+  if (c.channel && story.channel !== c.channel) return false;
   if (c.scareLevel?.min !== undefined && story.scareLevel < c.scareLevel.min) return false;
   if (c.scareLevel?.max !== undefined && story.scareLevel > c.scareLevel.max) return false;
   if (c.broadcastDate?.from && story.broadcastDate < c.broadcastDate.from) return false;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, type KeyboardEvent } from "react";
-import { MAP_HEIGHT, MAP_WIDTH, landDots, type ProvinceStat } from "@/domain/archive-map";
+import { MAP_HEIGHT, MAP_WIDTH, landDots, pinRadius, placeProvinceLabels, type ProvinceStat } from "@/domain/archive-map";
 import type { Region } from "@/domain/province-geo";
 import type { Province } from "@/domain/provinces";
 import { cn } from "@/lib/utils";
@@ -50,8 +50,9 @@ export function ThailandMap({
   const viewBox = region ? regionViewBox(visible) : `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`;
   const zoom = region ? MAP_HEIGHT / Number(viewBox.split(" ")[3]) : 1;
   const scale = pinScale / Math.sqrt(zoom);
-  const labelled = new Set(
-    labels === "busiest" ? visible.filter((s) => s.count >= Math.max(2, visible[Math.min(7, visible.length - 1)]?.count ?? 0)).map((s) => s.province) : [],
+  const placedLabels = useMemo(
+    () => placeProvinceLabels(visible, { selected, labels, scale }).toReversed(),
+    [visible, selected, labels, scale],
   );
 
   // Draw small pins last so they stay clickable on top of big neighbours.
@@ -61,10 +62,9 @@ export function ThailandMap({
     <svg viewBox={viewBox} preserveAspectRatio="xMidYMid meet" className={cn("block h-full w-full", className)} role="group" aria-label="แผนที่เรื่องผีในประเทศไทย">
       <path d={dots} stroke="var(--dot)" strokeWidth={dotSpacing * 0.4} strokeLinecap="round" />
       {pins.map((s) => {
-        const r = (11 + Math.sqrt(s.count) * 6) * scale;
+        const r = pinRadius(s.count, scale);
         const isSelected = s.province === selected;
         const fill = mode === "scare" ? scareColour(s.averageScare) : "var(--ember)";
-        const name = isSelected || labelled.has(s.province);
         const select = onSelect ? () => onSelect(s.province) : undefined;
         return (
           <g
@@ -75,36 +75,71 @@ export function ThailandMap({
             aria-pressed={select ? isSelected : undefined}
             onClick={select}
             onKeyDown={select ? (e: KeyboardEvent) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), select()) : undefined}
-            className={cn(select && "cursor-pointer outline-none [&:focus-visible>circle:first-child]:stroke-ring")}
+            style={select ? { transformBox: "fill-box", transformOrigin: "center" } : undefined}
+            className={cn(
+              select &&
+                "cursor-pointer outline-none transition-transform duration-200 ease-out hover:scale-110 [&:focus-visible>circle:first-child]:stroke-ring",
+            )}
           >
-            {/* วงใสสำหรับนิ้ว: จุดที่เล็กที่สุดกว้าง 23px ไม่ถึง 24px ตาม WCAG 2.5.8 ขยายเฉพาะพื้นที่กด */}
+            {isSelected && (
+              <circle
+                cx={s.x}
+                cy={s.y}
+                r={r + 5 * scale}
+                fill="none"
+                stroke="var(--ember)"
+                strokeWidth={2.5 * scale}
+                style={{ transformBox: "fill-box", transformOrigin: "center" }}
+                className="animate-hm-pin-pulse pointer-events-none"
+              />
+            )}
+            <circle
+              cx={s.x}
+              cy={s.y}
+              r={r + 7 * scale}
+              fill={isSelected ? "color-mix(in srgb, var(--ember) 16%, transparent)" : "transparent"}
+              stroke={isSelected ? "var(--foreground)" : "none"}
+              strokeWidth={3 * scale}
+              className="transition-[fill,stroke] duration-200"
+            />
+            <circle
+              cx={s.x}
+              cy={s.y}
+              r={r}
+              fill={fill}
+              stroke="var(--background)"
+              strokeWidth={3 * scale}
+              className="transition-[fill] duration-300 ease-out"
+            />
+            {/* วงใสสำหรับนิ้ว: จุดที่เล็กที่สุดกว้าง 23px ไม่ถึง 24px ตาม WCAG 2.5.8 ขยายเฉพาะพื้นที่กด
+                วางไว้ท้ายสุดเพื่อให้ circle:first-child (วงโฟกัส) ยังเป็นวงเดิม */}
             {select && <circle cx={s.x} cy={s.y} r={r + 11 * scale} fill="transparent" />}
-            <circle cx={s.x} cy={s.y} r={r + 7 * scale} fill="transparent" stroke={isSelected ? "var(--foreground)" : "none"} strokeWidth={3 * scale} />
-            <circle cx={s.x} cy={s.y} r={r} fill={fill} stroke="var(--background)" strokeWidth={3 * scale} />
             {s.count >= 5 && (
               <text x={s.x} y={s.y} dy="0.35em" textAnchor="middle" fontSize={20 * scale} fontWeight={500} fill="#1a0806" className="pointer-events-none">
                 {s.count}
               </text>
             )}
-            {name && (
-              <text
-                x={s.x + r + 8 * scale}
-                y={s.y}
-                dy="0.35em"
-                fontSize={(isSelected ? 30 : 24) * scale}
-                fontWeight={isSelected ? 500 : 400}
-                fill={isSelected ? "var(--foreground)" : "var(--muted-foreground)"}
-                stroke="var(--background)"
-                strokeWidth={6 * scale}
-                paintOrder="stroke"
-                className="pointer-events-none"
-              >
-                {s.province}
-              </text>
-            )}
           </g>
         );
       })}
+      {placedLabels.map((label) => (
+        <text
+          key={label.province}
+          x={label.x}
+          y={label.y}
+          dy="0.35em"
+          textAnchor={label.anchor}
+          fontSize={label.fontSize}
+          fontWeight={label.selected ? 500 : 400}
+          fill={label.selected ? "var(--foreground)" : "var(--muted-foreground)"}
+          stroke="var(--background)"
+          strokeWidth={6 * scale}
+          paintOrder="stroke"
+          className="pointer-events-none"
+        >
+          {label.province}
+        </text>
+      ))}
     </svg>
   );
 }

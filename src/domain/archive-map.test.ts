@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { ArchiveStory } from "./archive";
-import { MAP_HEIGHT, MAP_WIDTH, isOnLand, landDots, project, provinceStats, regionOf } from "./archive-map";
+import {
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  isOnLand,
+  landDots,
+  nearestProvince,
+  placeProvinceLabels,
+  project,
+  provinceStats,
+  regionOf,
+} from "./archive-map";
 import { PROVINCE_LOCATION, REGIONS } from "./province-geo";
 import { PROVINCES } from "./provinces";
 
@@ -15,6 +25,7 @@ function story(id: string, province: string | null, scareLevel: number): Archive
     addedAt: "2025-01-01T00:00:00Z",
     province,
     place: null,
+    channel: null,
     tags: [],
     storytellers: [],
   };
@@ -100,5 +111,96 @@ describe("landDots", () => {
       expect(y).toBeLessThan(MAP_HEIGHT);
     }
     expect(landDots(20)).toBe(dots);
+  });
+});
+
+describe("placeProvinceLabels", () => {
+  const crowded = provinceStats([
+    story("b1", "กรุงเทพมหานคร", 4),
+    story("b2", "กรุงเทพมหานคร", 5),
+    story("b3", "กรุงเทพมหานคร", 3),
+    story("n1", "นนทบุรี", 4),
+    story("n2", "นนทบุรี", 4),
+    story("a1", "พระนครศรีอยุธยา", 3),
+    story("a2", "พระนครศรีอยุธยา", 2),
+    story("c1", "เชียงใหม่", 5),
+    story("c2", "เชียงใหม่", 4),
+  ]);
+
+  function overlaps(
+    a: { left: number; right: number; top: number; bottom: number },
+    b: { left: number; right: number; top: number; bottom: number },
+  ): boolean {
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  }
+
+  it("places crowded Central Province labels without overlapping boxes", () => {
+    const placed = placeProvinceLabels(crowded, { labels: "busiest", selected: "กรุงเทพมหานคร", scale: 1.4 });
+
+    expect(placed.map((p) => p.province)).toContain("กรุงเทพมหานคร");
+    expect(placed.length).toBeGreaterThanOrEqual(3);
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        expect(overlaps(placed[i].box, placed[j].box), `${placed[i].province} vs ${placed[j].province}`).toBe(false);
+      }
+    }
+  });
+
+  it("always places the selected Province first even if it has only one Story", () => {
+    const withSingle = provinceStats([
+      ...["กรุงเทพมหานคร", "กรุงเทพมหานคร", "นนทบุรี", "นนทบุรี"].map((p, i) => story(`s${i}`, p, 3)),
+      story("sp", "สมุทรปราการ", 4),
+    ]);
+
+    const placed = placeProvinceLabels(withSingle, { labels: "busiest", selected: "สมุทรปราการ", scale: 1.4 });
+    expect(placed[0].province).toBe("สมุทรปราการ");
+    expect(placed[0].selected).toBe(true);
+  });
+
+  it("returns no labels when labels mode is none", () => {
+    expect(placeProvinceLabels(crowded, { labels: "none", selected: "กรุงเทพมหานคร" })).toEqual([]);
+  });
+});
+
+describe("nearestProvince", () => {
+  const stats = provinceStats([
+    story("b1", "กรุงเทพมหานคร", 4),
+    story("c1", "เชียงใหม่", 5),
+    story("s1", "สงขลา", 3),
+    story("ch1", "ชลบุรี", 2),
+  ]);
+
+  it("finds the Fan's own Province when it has Published Stories", () => {
+    // Chiang Mai city center
+    const result = nearestProvince({ latitude: 18.79, longitude: 98.98 }, stats);
+    expect(result.kind).toBe("found");
+    if (result.kind === "found") {
+      expect(result.stat.province).toBe("เชียงใหม่");
+      expect(result.distanceKm).toBeLessThan(15);
+    }
+  });
+
+  it("falls back to the nearest populated Province when the Fan's exact Province has no Stories", () => {
+    // Rayong (~12.68, 101.28) has no Stories in `stats`; closest populated Province is Chon Buri
+    const result = nearestProvince({ latitude: 12.68, longitude: 101.28 }, stats);
+    expect(result.kind).toBe("found");
+    if (result.kind === "found") {
+      expect(result.stat.province).toBe("ชลบุรี");
+      expect(result.distanceKm).toBeGreaterThan(40);
+      expect(result.distanceKm).toBeLessThan(120);
+    }
+  });
+
+  it("reports outside_thailand when the Fan is more than 300 km from the nearest populated Province", () => {
+    // Tokyo, Japan
+    const result = nearestProvince({ latitude: 35.68, longitude: 139.77 }, stats);
+    expect(result.kind).toBe("outside_thailand");
+    if (result.kind === "outside_thailand") {
+      expect(result.distanceKm).toBeGreaterThan(3000);
+    }
+  });
+
+  it("returns empty when there are no Provinces with Stories", () => {
+    expect(nearestProvince({ latitude: 13.75, longitude: 100.5 }, [])).toEqual({ kind: "empty" });
   });
 });

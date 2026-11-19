@@ -4,6 +4,7 @@ export type ClipFields = {
   youtubeTitle: string;
   displayTitle: string;
   broadcastDate: string;
+  channel: string;
 };
 
 /** What fetching a clip found. Any part YouTube didn't give us is null. */
@@ -11,6 +12,7 @@ export type ClipLookup = {
   youtubeId: string;
   title: string | null;
   publishDate: string | null;
+  channel: string | null;
 };
 
 export type PrefillWarning = "title_missing" | "date_missing";
@@ -26,8 +28,8 @@ export type ClipPrefill = {
  * Fills the clip fields of the admin form from a fetched clip.
  *
  * `filledFrom` is the clip the form was last filled from (or the saved clip when editing).
- * - A different clip brings its own Broadcast Date, even an empty one, so a Story never keeps
- *   the date of a clip it isn't about. The Display Title follows too, unless the Curator wrote their own.
+ * - A different clip brings its own Broadcast Date and Channel, even empty ones, so a Story never keeps
+ *   details of a clip it isn't about. The Display Title follows too, unless the Curator wrote their own.
  * - Fetching the same clip again keeps whatever the Curator has corrected, and only fills empty fields.
  */
 export function prefillFromClip(current: ClipFields, filledFrom: string | null, clip: ClipLookup): ClipPrefill {
@@ -40,12 +42,14 @@ export function prefillFromClip(current: ClipFields, filledFrom: string | null, 
         youtubeTitle: clip.title ?? "",
         displayTitle: titleWasAuto ? (clip.title ?? "") : current.displayTitle,
         broadcastDate: clip.publishDate ?? "",
+        channel: clip.channel ?? "",
       }
     : {
         youtubeId: clip.youtubeId,
         youtubeTitle: clip.title ?? current.youtubeTitle,
         displayTitle: current.displayTitle || clip.title || "",
         broadcastDate: current.broadcastDate || clip.publishDate || "",
+        channel: current.channel || clip.channel || "",
       };
 
   const warnings: PrefillWarning[] = [];

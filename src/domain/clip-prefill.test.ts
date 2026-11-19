@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { prefillFromClip, type ClipFields } from "./clip-prefill";
 
-const EMPTY: ClipFields = { youtubeId: null, youtubeTitle: "", displayTitle: "", broadcastDate: "" };
+const EMPTY: ClipFields = { youtubeId: null, youtubeTitle: "", displayTitle: "", broadcastDate: "", channel: "" };
 
-const ZOO = { youtubeId: "jNQXAC9IVRw", title: "Me at the zoo", publishDate: "2005-04-24" };
-const RICK = { youtubeId: "dQw4w9WgXcQ", title: "Never Gonna Give You Up", publishDate: "2009-10-25" };
+const ZOO = { youtubeId: "jNQXAC9IVRw", title: "Me at the zoo", publishDate: "2005-04-24", channel: "jawed" };
+const RICK = {
+  youtubeId: "dQw4w9WgXcQ",
+  title: "Never Gonna Give You Up",
+  publishDate: "2009-10-25",
+  channel: "Rick Astley",
+};
 
 /** The form after fetching `clip` into an empty form. */
 function filledWith(clip: typeof ZOO) {
@@ -20,6 +25,7 @@ describe("prefillFromClip", () => {
       youtubeTitle: "Me at the zoo",
       displayTitle: "Me at the zoo",
       broadcastDate: "2005-04-24",
+      channel: "jawed",
     });
     expect(result.filledFrom).toBe("jNQXAC9IVRw");
     expect(result.warnings).toEqual([]);
@@ -79,23 +85,44 @@ describe("prefillFromClip", () => {
       expect(second.fields.displayTitle).toBe("");
       expect(second.warnings).toContain("title_missing");
     });
+
+    it("replaces the Channel with the new clip's Channel (or clears it when missing)", () => {
+      const first = filledWith(RICK);
+
+      expect(prefillFromClip(first.fields, first.filledFrom, ZOO).fields.channel).toBe("jawed");
+      expect(prefillFromClip(first.fields, first.filledFrom, { ...ZOO, channel: null }).fields.channel).toBe("");
+    });
   });
 
   describe("fetching the same clip again", () => {
-    it("keeps a Broadcast Date the Curator corrected", () => {
+    it("keeps a Broadcast Date and Channel the Curator corrected", () => {
       const first = filledWith(ZOO);
-      const corrected = { ...first.fields, broadcastDate: "2005-05-01" };
+      const corrected = { ...first.fields, broadcastDate: "2005-05-01", channel: "The Ghost Radio" };
 
       const again = prefillFromClip(corrected, first.filledFrom, ZOO);
 
       expect(again.fields.broadcastDate).toBe("2005-05-01");
+      expect(again.fields.channel).toBe("The Ghost Radio");
       expect(again.warnings).toEqual([]);
+    });
+
+    it("fills an empty Channel when re-fetching the same clip", () => {
+      const blankChannel = { ...filledWith(ZOO).fields, channel: "" };
+
+      const again = prefillFromClip(blankChannel, ZOO.youtubeId, ZOO);
+
+      expect(again.fields.channel).toBe("jawed");
     });
 
     it("keeps the fields when YouTube gives nothing back this time", () => {
       const first = filledWith(ZOO);
 
-      const again = prefillFromClip(first.fields, first.filledFrom, { ...ZOO, title: null, publishDate: null });
+      const again = prefillFromClip(first.fields, first.filledFrom, {
+        ...ZOO,
+        title: null,
+        publishDate: null,
+        channel: null,
+      });
 
       expect(again.fields).toEqual(first.fields);
       expect(again.warnings).toEqual(["title_missing"]);
@@ -108,19 +135,21 @@ describe("prefillFromClip", () => {
       youtubeTitle: "Me at the zoo",
       displayTitle: "ผีในสวนสัตว์",
       broadcastDate: "2005-05-01",
+      channel: "jawed",
     };
 
-    it("keeps the saved date and title when re-fetching the saved clip", () => {
+    it("keeps the saved date, title, and channel when re-fetching the saved clip", () => {
       const again = prefillFromClip(saved, saved.youtubeId, ZOO);
 
       expect(again.fields).toEqual(saved);
     });
 
-    it("takes the new clip's date when the Story is moved to another clip", () => {
+    it("takes the new clip's date and channel when the Story is moved to another clip", () => {
       const moved = prefillFromClip(saved, saved.youtubeId, RICK);
 
       expect(moved.fields.broadcastDate).toBe("2009-10-25");
       expect(moved.fields.displayTitle).toBe("ผีในสวนสัตว์");
+      expect(moved.fields.channel).toBe("Rick Astley");
     });
   });
 });

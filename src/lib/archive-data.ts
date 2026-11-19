@@ -18,7 +18,7 @@ export async function getPublishedArchive(): Promise<ArchiveStory[]> {
   const { data, error } = await createPublicClient()
     .from("stories")
     .select(
-      "id, youtube_id, display_title, synopsis, scare_level, broadcast_date, added_at, province, place, tags(id, name), storytellers(id, name)",
+      "id, youtube_id, display_title, synopsis, scare_level, broadcast_date, added_at, province, place, channel, tags(id, name), storytellers(id, name)",
     )
     .eq("status", "published")
     .order("added_at", { ascending: false });
@@ -34,6 +34,7 @@ export async function getPublishedArchive(): Promise<ArchiveStory[]> {
     addedAt: row.added_at,
     province: row.province,
     place: row.place,
+    channel: row.channel,
     tags: row.tags,
     storytellers: row.storytellers,
   }));

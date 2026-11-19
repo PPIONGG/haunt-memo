@@ -23,6 +23,7 @@ export type ArchiveVocabulary = {
   tags: (VocabularyEntry & { count: number })[];
   storytellers: VocabularyEntry[];
   provinces: string[];
+  channels: string[];
 };
 
 type Props = { criteria: ArchiveCriteria; vocabulary: ArchiveVocabulary; onChange: (criteria: ArchiveCriteria) => void };
@@ -50,9 +51,17 @@ export function FilterFields({ criteria, vocabulary, onChange }: Props) {
                   else next.add(tag.id);
                   set({ tagIds: [...next] });
                 }}
-                className={cn("flex items-center gap-2.5 py-1 text-left text-[15px]", on ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                className={cn(
+                  "flex items-center gap-2.5 py-1 text-left text-[15px] transition-colors duration-150",
+                  on ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
               >
-                <span className={cn("grid size-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px]", on ? "border-transparent bg-primary text-primary-foreground" : "border-input")}>
+                <span
+                  className={cn(
+                    "grid size-[18px] shrink-0 place-items-center rounded-[5px] border-[1.5px] transition-colors duration-150",
+                    on ? "border-transparent bg-primary text-primary-foreground" : "border-input",
+                  )}
+                >
                   {on && <CheckIcon className="size-3" strokeWidth={2.5} />}
                 </span>
                 <span className="flex-1">{tag.name}</span>
@@ -110,6 +119,18 @@ export function FilterFields({ criteria, vocabulary, onChange }: Props) {
         </Group>
       )}
 
+      {vocabulary.channels.length > 0 && (
+        <Group title="ช่อง">
+          <FieldSelect
+            label="ช่อง"
+            value={criteria.channel ?? ANY}
+            onValueChange={(v) => set({ channel: v === ANY ? null : v })}
+            anyLabel="ทุกช่อง"
+            options={vocabulary.channels.map((c) => ({ value: c, label: c }))}
+          />
+        </Group>
+      )}
+
       <Group title="ช่วงออกอากาศ">
         <div className="grid grid-cols-2 gap-2">
           <Input
@@ -137,7 +158,10 @@ export function FilterFields({ criteria, vocabulary, onChange }: Props) {
               type="button"
               aria-pressed={(criteria.listened ?? "all") === value}
               onClick={() => set({ listened: value })}
-              className={cn("h-8 rounded-md", (criteria.listened ?? "all") === value ? "bg-accent text-foreground" : "text-muted-foreground")}
+              className={cn(
+                "h-8 rounded-md transition-colors duration-150",
+                (criteria.listened ?? "all") === value ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
             >
               {LISTENED_LABELS[value]}
             </button>

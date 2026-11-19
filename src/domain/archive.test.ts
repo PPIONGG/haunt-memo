@@ -17,6 +17,7 @@ function story(overrides: Partial<ArchiveStory> & Pick<ArchiveStory, "id">): Arc
     addedAt: "2025-01-01T00:00:00Z",
     province: null,
     place: null,
+    channel: null,
     tags: [],
     storytellers: [],
     ...overrides,
@@ -32,6 +33,7 @@ const ward = story({
   addedAt: "2025-03-01T10:00:00Z",
   province: "เชียงใหม่",
   place: "โรงพยาบาลนครพิงค์",
+  channel: "The Ghost Radio",
   tags: [hospital],
   storytellers: [somchai],
 });
@@ -44,6 +46,7 @@ const camp = story({
   addedAt: "2025-01-15T10:00:00Z",
   province: "ลพบุรี",
   place: null,
+  channel: "หลอนไดอารี่",
   tags: [military],
   storytellers: [nueng],
 });
@@ -56,6 +59,7 @@ const grandma = story({
   addedAt: "2025-02-01T10:00:00Z",
   province: "เชียงใหม่",
   place: "หมู่บ้านในอำเภอสันทราย",
+  channel: "The Ghost Radio",
   tags: [house, hospital],
   storytellers: [nueng, somchai],
 });
@@ -91,6 +95,11 @@ describe("queryArchive", () => {
       expect(search("นครพิงค์")).toEqual(["ward"]);
     });
 
+    it("matches Channel names", () => {
+      expect(search("หลอนไดอารี่")).toEqual(["camp"]);
+      expect(search("Ghost Radio")).toEqual(["ward", "grandma"]);
+    });
+
     it("tolerates a small typo", () => {
       expect(search("กลิ่นหมกในห้อง")).toEqual(["grandma"]);
     });
@@ -124,6 +133,12 @@ describe("queryArchive", () => {
 
     it("keeps Stories from the chosen Province", () => {
       expect(filter({ province: "ลพบุรี" })).toEqual(["camp"]);
+    });
+
+    it("keeps Stories from the chosen Channel, alone and combined with other criteria", () => {
+      expect(filter({ channel: "The Ghost Radio" })).toEqual(["ward", "grandma"]);
+      expect(filter({ channel: "The Ghost Radio", sort: "scare_asc" })).toEqual(["grandma", "ward"]);
+      expect(filter({ channel: "หลอนไดอารี่", province: "เชียงใหม่" })).toEqual([]);
     });
 
     it("keeps Stories within a Scare Level range, inclusive", () => {

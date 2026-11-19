@@ -107,3 +107,152 @@ export function provinceStats(stories: readonly ArchiveStory[]): ProvinceStat[] 
     .forEach((stat, i) => (stat.scareRank = i + 1));
   return stats.sort((a, b) => b.count - a.count || b.averageScare - a.averageScare || byName(a, b));
 }
+
+export type LabelBox = { left: number; right: number; top: number; bottom: number };
+
+export type LabelPlacement = {
+  province: Province;
+  x: number;
+  y: number;
+  anchor: "start" | "end" | "middle";
+  fontSize: number;
+  selected: boolean;
+  box: LabelBox;
+};
+
+type LabelOptions = {
+  selected?: Province | null;
+  labels?: "none" | "selected" | "busiest";
+  scale?: number;
+};
+
+/** Radius of a Province's map pin in map units, shared by pin drawing and label collision layout. */
+export function pinRadius(count: number, scale = 1): number {
+  return (11 + Math.sqrt(count) * 6) * scale;
+}
+
+/**
+ * Places non-overlapping Province labels on the SVG map.
+ * The selected Province is always placed first; secondary labels try alternate sides and are skipped if they still collide.
+ */
+export function placeProvinceLabels(
+  stats: readonly ProvinceStat[],
+  { selected = null, labels = "selected", scale = 1 }: LabelOptions = {},
+): LabelPlacement[] {
+  if (labels === "none" || stats.length === 0) return [];
+
+  const candidates: ProvinceStat[] = [];
+  const seen = new Set<Province>();
+  const add = (stat: ProvinceStat | undefined) => {
+    if (stat && !seen.has(stat.province)) {
+      seen.add(stat.province);
+      candidates.push(stat);
+    }
+  };
+
+  if (selected) add(stats.find((s) => s.province === selected));
+  if (labels === "busiest") {
+    const minCount = Math.max(2, stats[Math.min(7, stats.length - 1)]?.count ?? 0);
+    for (const s of stats) {
+      if (s.count >= minCount) add(s);
+    }
+  }
+
+  const placed: LabelPlacement[] = [];
+  const pad = 4 * scale;
+
+  for (const s of candidates) {
+    const isSelected = s.province === selected;
+    const fontSize = (isSelected ? 30 : 24) * scale;
+    const r = pinRadius(s.count, scale);
+    const gap = 8 * scale;
+    const baseChars = s.province.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "").length;
+    const width = Math.max(baseChars, 2) * fontSize * 0.62;
+    const height = fontSize * 1.15;
+
+    const tries: Array<{ x: number; y: number; anchor: "start" | "end" | "middle" }> = [
+      { x: s.x + r + gap, y: s.y, anchor: "start" },
+      { x: s.x - r - gap, y: s.y, anchor: "end" },
+      { x: s.x, y: s.y - r - gap - height * 0.35, anchor: "middle" },
+      { x: s.x, y: s.y + r + gap + height * 0.35, anchor: "middle" },
+      { x: s.x + r + gap, y: s.y - r * 0.7 - height * 0.4, anchor: "start" },
+      { x: s.x - r - gap, y: s.y + r * 0.7 + height * 0.4, anchor: "end" },
+    ];
+
+    let chosen: LabelPlacement | null = null;
+    for (const pos of tries) {
+      const box = labelBox(pos.x, pos.y, width, height, pos.anchor);
+      if (!placed.some((other) => boxesOverlap(box, other.box, pad))) {
+        chosen = { province: s.province, ...pos, fontSize, selected: isSelected, box };
+        break;
+      }
+    }
+
+    if (!chosen && isSelected) {
+      const pos = tries[0];
+      chosen = {
+        province: s.province,
+        ...pos,
+        fontSize,
+        selected: true,
+        box: labelBox(pos.x, pos.y, width, height, pos.anchor),
+      };
+    }
+
+    if (chosen) placed.push(chosen);
+  }
+
+  return placed;
+}
+
+function labelBox(x: number, y: number, width: number, height: number, anchor: "start" | "end" | "middle"): LabelBox {
+  const left = anchor === "start" ? x : anchor === "end" ? x - width : x - width / 2;
+  return { left, right: left + width, top: y - height / 2, bottom: y + height / 2 };
+}
+
+function boxesOverlap(a: LabelBox, b: LabelBox, pad: number): boolean {
+  return a.left - pad < b.right && a.right + pad > b.left && a.top - pad < b.bottom && a.bottom + pad > b.top;
+}
+
+export const NEAR_ME_MAX_DISTANCE_KM = 300;
+
+export type NearestProvinceResult =
+  | { kind: "found"; stat: ProvinceStat; distanceKm: number }
+  | { kind: "outside_thailand"; nearest: ProvinceStat; distanceKm: number }
+  | { kind: "empty" };
+
+/** Finds the closest Province with Published Stories to a Fan's browser coordinates (never sent to the server). */
+export function nearestProvince(
+  location: { latitude: number; longitude: number },
+  stats: readonly ProvinceStat[],
+): NearestProvinceResult {
+  if (stats.length === 0) return { kind: "empty" };
+
+  let best = stats[0];
+  let bestKm = Infinity;
+  for (const stat of stats) {
+    const [lon, lat] = PROVINCE_LOCATION[stat.province];
+    const km = haversineKm(location.latitude, location.longitude, lat, lon);
+    if (km < bestKm) {
+      bestKm = km;
+      best = stat;
+    }
+  }
+
+  const distanceKm = Math.round(bestKm);
+  if (bestKm > NEAR_ME_MAX_DISTANCE_KM) {
+    return { kind: "outside_thailand", nearest: best, distanceKm };
+  }
+  return { kind: "found", stat: best, distanceKm };
+}
+
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}

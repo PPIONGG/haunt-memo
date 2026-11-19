@@ -24,6 +24,7 @@ export type StoryInput = {
   broadcastDate: string | null;
   province: string | null;
   place: string | null;
+  channel: string | null;
   tags: string[];
   storytellers: string[];
   status: StoryStatus;
@@ -34,6 +35,8 @@ export type YouTubeLookup = {
   title: string | null;
   /** The day the clip went public on YouTube (Thai time), a starting value for the Broadcast Date. */
   publishDate: string | null;
+  /** The YouTube Channel name from oEmbed `author_name`, if available. */
+  channel: string | null;
   duplicate: { id: string; displayTitle: string } | null;
 };
 
@@ -42,14 +45,17 @@ export async function lookupYouTube(url: string, editingStoryId: string | null):
   const youtubeId = parseYouTubeUrl(url);
   if (!youtubeId) return { ok: false, error: "ลิงก์นี้ไม่ใช่คลิป YouTube" };
 
-  const [title, publishDate, { data: existing }] = await Promise.all([
-    fetchYouTubeTitle(youtubeId),
+  const [oembed, publishDate, { data: existing }] = await Promise.all([
+    fetchYouTubeOEmbed(youtubeId),
     fetchYouTubePublishDate(youtubeId),
     supabase.from("stories").select("id, display_title").eq("youtube_id", youtubeId).maybeSingle(),
   ]);
   const duplicate =
     existing && existing.id !== editingStoryId ? { id: existing.id, displayTitle: existing.display_title } : null;
-  return { ok: true, value: { youtubeId, title, publishDate, duplicate } };
+  return {
+    ok: true,
+    value: { youtubeId, title: oembed.title, publishDate, channel: oembed.channel, duplicate },
+  };
 }
 
 export async function saveStory(input: StoryInput): Promise<ActionResult<{ id: string }>> {
@@ -67,6 +73,7 @@ export async function saveStory(input: StoryInput): Promise<ActionResult<{ id: s
     p_broadcast_date: input.broadcastDate,
     p_province: input.province,
     p_place: input.place?.trim() || null,
+    p_channel: input.channel?.trim() || null,
     p_status: input.status,
     p_tags: input.tags,
     p_storytellers: input.storytellers,
@@ -146,17 +153,20 @@ function describeError(error: PostgrestError): string {
   return `บันทึกไม่สำเร็จ: ${error.message}`;
 }
 
-async function fetchYouTubeTitle(youtubeId: string): Promise<string | null> {
+async function fetchYouTubeOEmbed(youtubeId: string): Promise<{ title: string | null; channel: string | null }> {
   const endpoint = new URL("https://www.youtube.com/oembed");
   endpoint.searchParams.set("url", youTubeWatchUrl(youtubeId));
   endpoint.searchParams.set("format", "json");
   try {
     const response = await fetch(endpoint, { signal: AbortSignal.timeout(5000) });
-    if (!response.ok) return null;
-    const body = (await response.json()) as { title?: unknown };
-    return typeof body.title === "string" ? body.title : null;
+    if (!response.ok) return { title: null, channel: null };
+    const body = (await response.json()) as { title?: unknown; author_name?: unknown };
+    return {
+      title: typeof body.title === "string" && body.title.trim() ? body.title.trim() : null,
+      channel: typeof body.author_name === "string" && body.author_name.trim() ? body.author_name.trim() : null,
+    };
   } catch {
-    return null;
+    return { title: null, channel: null };
   }
 }
 

@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"stories": {
                   Row: {
-                    "added_at": string,"broadcast_date": string | null,"display_title": string,"id": string,"place": string | null,"province": string | null,"scare_level": number | null,"status": Database["public"]['Enums']["story_status"],"synopsis": string,"updated_at": string,"youtube_id": string,"youtube_title": string
+                    "added_at": string,"broadcast_date": string | null,"channel": string | null,"display_title": string,"id": string,"place": string | null,"province": string | null,"scare_level": number | null,"status": Database["public"]['Enums']["story_status"],"synopsis": string,"updated_at": string,"youtube_id": string,"youtube_title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_at"?: string,"broadcast_date"?: string | null,"display_title": string,"id"?: string,"place"?: string | null,"province"?: string | null,"scare_level"?: number | null,"status"?: Database["public"]['Enums']["story_status"],"synopsis"?: string,"updated_at"?: string,"youtube_id": string,"youtube_title": string
+                    "added_at"?: string,"broadcast_date"?: string | null,"channel"?: string | null,"display_title": string,"id"?: string,"place"?: string | null,"province"?: string | null,"scare_level"?: number | null,"status"?: Database["public"]['Enums']["story_status"],"synopsis"?: string,"updated_at"?: string,"youtube_id": string,"youtube_title": string
                   }
                   Update: {
-                    "added_at"?: string,"broadcast_date"?: string | null,"display_title"?: string,"id"?: string,"place"?: string | null,"province"?: string | null,"scare_level"?: number | null,"status"?: Database["public"]['Enums']["story_status"],"synopsis"?: string,"updated_at"?: string,"youtube_id"?: string,"youtube_title"?: string
+                    "added_at"?: string,"broadcast_date"?: string | null,"channel"?: string | null,"display_title"?: string,"id"?: string,"place"?: string | null,"province"?: string | null,"scare_level"?: number | null,"status"?: Database["public"]['Enums']["story_status"],"synopsis"?: string,"updated_at"?: string,"youtube_id"?: string,"youtube_title"?: string
                   }
                   Relationships: [
                     
@@ -153,7 +153,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "save_story":
-{ Args: { "p_broadcast_date": string,"p_display_title": string,"p_id": string,"p_place": string,"p_province": string,"p_scare_level": number,"p_status": Database["public"]['Enums']["story_status"],"p_storytellers": (string)[],"p_synopsis": string,"p_tags": (string)[],"p_youtube_id": string,"p_youtube_title": string }; Returns: string
+{ Args: { "p_broadcast_date": string,"p_channel"?: string,"p_display_title": string,"p_id": string,"p_place": string,"p_province": string,"p_scare_level": number,"p_status": Database["public"]['Enums']["story_status"],"p_storytellers": (string)[],"p_synopsis": string,"p_tags": (string)[],"p_youtube_id": string,"p_youtube_title": string }; Returns: string
                            },
 "thai_provinces":
 { Args: Record<PropertyKey, never>; Returns: (string)[]

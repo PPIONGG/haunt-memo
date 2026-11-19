@@ -22,13 +22,14 @@ export function SearchView({ allCount, results, criteria, onChange, vocabulary, 
   const chips = activeFilters(criteria, vocabulary, onChange);
   const clear = () => onChange({ sort: criteria.sort });
   const text = criteria.text?.trim();
+  const hasQuery = chips.length > 0 || Boolean(text);
 
   return (
     <div className="lg:grid lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[300px_1fr]">
       <aside className="hidden border-r px-7 py-6 lg:block">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-medium">ตัวกรอง</h2>
-          {chips.length > 0 && (
+          {hasQuery && (
             <button type="button" onClick={clear} className="text-[13px] text-faint hover:text-foreground">
               ล้างทั้งหมด
             </button>
@@ -70,7 +71,7 @@ export function SearchView({ allCount, results, criteria, onChange, vocabulary, 
           <div>
             <h2 className="text-xl font-medium lg:text-[28px]">{text ? `ผลการค้นหา “${text}”` : "ทุกเรื่อง"}</h2>
             <p className="mt-0.5 text-sm text-faint" aria-live="polite">
-              {chips.length > 0 ? `${results.length} จาก ${allCount} เรื่อง` : `${allCount} เรื่อง`}
+              {hasQuery ? `${results.length} จาก ${allCount} เรื่อง` : `${allCount} เรื่อง`}
             </p>
           </div>
           <SortSelect value={criteria.sort ?? "added_desc"} onChange={(sort) => onChange({ ...criteria, sort })} className="hidden w-44 lg:flex" />
@@ -84,7 +85,7 @@ export function SearchView({ allCount, results, criteria, onChange, vocabulary, 
                 type="button"
                 onClick={chip.remove}
                 aria-label={`เอา ${chip.label} ออก`}
-                className="flex h-8 items-center gap-1.5 rounded-full bg-secondary pr-2.5 pl-3 text-[13px] hover:bg-accent"
+                className="animate-hm-chip-in flex h-8 items-center gap-1.5 rounded-full bg-secondary pr-2.5 pl-3 text-[13px] transition-all duration-150 hover:bg-accent active:scale-95"
               >
                 {chip.label}
                 <XIcon className="size-3.5 text-faint" />
@@ -97,9 +98,9 @@ export function SearchView({ allCount, results, criteria, onChange, vocabulary, 
           <div className="mt-6 grid place-items-center gap-2 rounded-2xl border border-dashed px-6 py-16 text-center">
             <p className="font-medium">ไม่พบเรื่องที่ตรงกับการค้นหา</p>
             <p className="text-sm text-muted-foreground">ลองลดตัวกรองหรือเปลี่ยนคำค้น</p>
-            {chips.length > 0 && (
-              <button type="button" onClick={clear} className="mt-2 h-10 rounded-lg bg-secondary px-4 text-sm">
-                ล้างตัวกรองทั้งหมด
+            {hasQuery && (
+              <button type="button" onClick={clear} className="mt-2 h-10 rounded-lg bg-secondary px-4 text-sm hover:bg-accent">
+                {chips.length > 0 ? "ล้างตัวกรองทั้งหมด" : "ล้างคำค้นหา"}
               </button>
             )}
           </div>
@@ -162,6 +163,7 @@ function activeFilters(c: ArchiveCriteria, vocabulary: ArchiveVocabulary, onChan
     chips.push({ key: "scare-max", label: `น่ากลัวไม่เกิน ${c.scareLevel.max}`, remove: set({ scareLevel: { ...c.scareLevel, max: undefined } }) });
   }
   if (c.province) chips.push({ key: "province", label: c.province, remove: set({ province: null }) });
+  if (c.channel) chips.push({ key: "channel", label: `ช่อง ${c.channel}`, remove: set({ channel: null }) });
   for (const id of c.storytellerIds ?? []) {
     const who = vocabulary.storytellers.find((s) => s.id === id);
     chips.push({ key: `teller:${id}`, label: `เล่าโดย ${who?.name ?? ""}`, remove: set({ storytellerIds: c.storytellerIds!.filter((s) => s !== id) }) });
